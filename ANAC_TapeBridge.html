@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>ANAC TapeBridge · NastroCodex (FSK Encoder/Decoder)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #05070a;
+      --card: #111622;
+      --accent: #4fd1c5;
+      --accent-soft: rgba(79, 209, 197, 0.12);
+      --text: #f5f5f5;
+      --muted: #9ca3af;
+      --danger: #f97373;
+      --border: #1f2933;
+      --radius-xl: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 10% 0, #102a43 0, #05070a 55%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(135deg, rgba(79, 209, 197, 0.1), rgba(79, 209, 197, 0)) border-box,
+                  radial-gradient(circle at 0 0, rgba(79, 209, 197, 0.15), transparent 55%) border-box,
+                  var(--card);
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.7),
+        0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+      padding: 24px 22px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(79, 209, 197, 0.14), transparent 60%),
+        radial-gradient(circle at 80% 120%, rgba(79, 209, 197, 0.2), transparent 65%);
+      opacity: 0.2;
+      pointer-events: none;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      color: var(--muted);
+    }
+
+    p.subtitle {
+      margin: 0 0 16px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 720px) {
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border);
+      padding: 14px 14px 16px;
+      backdrop-filter: blur(20px);
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .file-input {
+      border-radius: 999px;
+      border: 1px dashed rgba(148, 163, 184, 0.8);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.05s ease;
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .file-input:hover {
+      border-color: var(--accent);
+      background: rgba(15, 23, 42, 0.9);
+      transform: translateY(-0.5px);
+    }
+
+    .file-input input[type="file"] {
+      display: none;
+    }
+
+    .file-name {
+      color: var(--text);
+    }
+
+    .file-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.18);
+      color: var(--accent);
+      border: 1px solid rgba(45, 212, 191, 0.4);
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.86rem;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    .field small {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 14px;
+      border-radius: 999px;
+      border: none;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: radial-gradient(circle at 0 0, #22c1c3, #0f766e);
+      color: #0b101a;
+      box-shadow: 0 12px 25px rgba(34, 193, 195, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 16px 32px rgba(34, 193, 195, 0.4);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.9);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+      background: linear-gradient(135deg, #4b5563, #374151);
+      color: #d1d5db;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 1rem;
+      white-space: pre-line;
+    }
+
+    .status strong {
+      color: var(--accent);
+    }
+
+    .status .error {
+      color: var(--danger);
+    }
+
+    .status .ok {
+      color: var(--accent);
+    }
+
+    .download {
+      margin-top: 8px;
+      font-size: 0.85rem;
+    }
+
+    .download a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(45, 212, 191, 0.5);
+    }
+
+    .download a:hover {
+      text-decoration: underline;
+    }
+
+    .note {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .note code {
+      font-size: 0.74rem;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="content">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <h1>
+            ANAC TapeBridge
+            <span class="badge">NastroCodex · FSK encoder/decoder · v1.0</span>
+          </h1>
+          <p class="subtitle">
+            Converte un qualsiasi file (inclusi video ultra-compressi) in un segnale audio FSK
+            registrabile su audiocassetta via AUX, con pilot tone, sync pattern e CRC32. Include
+            un decoder sperimentale da WAV → file.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- Colonna sinistra: ENCODER input -->
+        <div class="card">
+          <label>File da codificare</label>
+          <label class="file-input" id="fileLabel">
+            <input type="file" id="fileInput" />
+            <span>📼 Scegli file…</span>
+            <span class="file-name" id="fileName">nessun file selezionato</span>
+          </label>
+          <div class="file-meta" id="fileMeta">
+            Nessun limite tecnico interno: file più grandi generano WAV più lunghi.
+            Considera la durata reale della cassetta.
+          </div>
+
+          <div class="chips">
+            <span class="chip">Formato modem FSK</span>
+            <span class="chip">Pilot + Sync + CRC32</span>
+            <span class="chip">PCM 16-bit (44.1 kHz o inferiore)</span>
+            <span class="chip">Canale mono</span>
+          </div>
+
+          <div class="fields">
+            <div class="field">
+              <label for="tapeProfile">Profilo nastro</label>
+              <select id="tapeProfile">
+                <option value="custom" selected>Personalizzato</option>
+                <option value="safe">Alta affidabilità (~400 bit/s)</option>
+                <option value="balanced">Media (~1200 bit/s)</option>
+                <option value="capacity">Alta capacità (~2400 bit/s)</option>
+                <option value="extreme">Ultra capacità (~4800 bit/s @ 48 kHz)</option>
+              </select>
+              <small>Imposta automaticamente il bitrate FSK del nastro. "Alta capacità" richiede nastri e registrazioni di buona qualità.</small>
+            </div>
+
+            <div class="field">
+              <label for="videoProfile">Profilo video (stima qualità)</label>
+              <select id="videoProfile">
+                <option value="none" selected>Nessuno / manuale</option>
+                <option value="high">Alta qualità (~200 kbit/s)</option>
+                <option value="medium">Media (~80 kbit/s)</option>
+                <option value="low">Bassa (~32 kbit/s)</option>
+              </select>
+              <small>Usato solo per stimare i minuti di video archiviabili.</small>
+            </div>
+
+            <div class="field">
+              <label for="bitrate">Bitrate logico (bit/s)</label>
+              <input type="number" id="bitrate" value="800" min="100" max="5000" step="100" />
+              <small>Più alto = audio più corto, ma più delicato alla distorsione.</small>
+            </div>
+
+            <div class="field">
+              <label for="sampleRate">Sample rate (Hz)</label>
+              <select id="sampleRate">
+                <option value="48000">48000</option>
+                <option value="44100" selected>44100</option>
+                <option value="32000">32000</option>
+                <option value="22050">22050</option>
+                <option value="16000">16000</option>
+                <option value="11025">11025</option>
+                <option value="8000">8000</option>
+              </select>
+              <small>44100 Hz è un buon compromesso; valori più bassi riducono il peso del WAV ma non la durata in secondi.</small>
+            </div>
+          </div>
+
+          <div class="status" id="fskInfo">
+            FSK: in attesa di parametri…
+          </div>
+
+          <div class="status" id="preview">
+            Seleziona un file per stimare la durata dell'audio e, opzionalmente,
+            i minuti di video archiviabili.
+          </div>
+
+          <button id="encodeBtn" disabled>
+            🔊 Genera WAV per cassetta
+          </button>
+
+          <div class="status" id="status"></div>
+          <div class="download" id="download" style="display:none;">
+            <a id="downloadLink" href="#" download>⬇️ Scarica file WAV</a>
+          </div>
+
+          <div class="note">
+            Suggerimento: registra su cassetta con volume moderato (no clipping),
+            poi per recuperare i dati riproduci il nastro in una scheda audio e decodifica
+            il segnale in software.
+          </div>
+        </div>
+
+        <!-- Colonna destra: spiegazione ENCODER -->
+        <div class="card">
+          <label>Come funziona l'encoder</label>
+          <p style="font-size:0.86rem;margin-top:4px;line-height:1.5;">
+            • Il file scelto viene trattato come puro <strong>flusso di byte</strong>.<br/>
+            • Viene aggiunto un header semplice: <code>"ANACV1"</code> + size + nome file.<br/>
+            • Viene calcolato un <strong>CRC32</strong> sull’intero payload (header + dati) e aggiunto in coda.<br/>
+            • Prima dei dati veri e propri vengono inseriti:
+          </p>
+          <ul style="margin:6px 0 6px 16px;font-size:0.86rem;color:var(--muted);">
+            <li>0,5 s di silenzio iniziale,</li>
+            <li>2 s di <strong>pilot tone</strong> a 1500 Hz,</li>
+            <li>0,25 s di silenzio,</li>
+            <li>un <strong>sync pattern</strong> (16 byte 0x55 + 16 byte 0xAA),</li>
+            <li>poi tutti i bit del payload+CRC in FSK (0→1200 Hz, 1→2200 Hz),</li>
+            <li>0,5 s di silenzio finale.</li>
+          </ul>
+          <p style="font-size:0.86rem;line-height:1.5;">
+            In futuro puoi scrivere (o migliorare) un <code>decoder</code> che:
+          </p>
+          <ol style="margin:6px 0 0 16px;font-size:0.84rem;color:var(--muted);">
+            <li>campiona il nastro in WAV,</li>
+            <li>rileva pilot tone + blocco di sync,</li>
+            <li>segmenta l’audio per bit,</li>
+            <li>decide 0/1 in base alla frequenza dominante,</li>
+            <li>ricostruisce il payload, verifica il CRC32,</li>
+            <li>estrae header e file originale.</li>
+          </ol>
+          <p style="font-size:0.8rem;color:var(--muted);margin-top:8px;">
+            Questa implementazione è volutamente essenziale e pensata per esperimenti ANAC / capsule del tempo.
+            Per un impiego più “serio” o critico potresti aggiungere:
+          </p>
+          <ul style="margin:4px 0 0 16px;font-size:0.8rem;color:var(--muted);">
+            <li>codici di correzione errore più robusti (es. Reed-Solomon),</li>
+            <li>ripetizione ridondante dei blocchi sul nastro,</li>
+            <li>un documento cartaceo allegato con la <em>specifica completa</em> del formato.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <label>Aiuto: rendere un video compatibile con il nastro</label>
+        <p style="font-size:0.86rem;margin-top:4px;line-height:1.5;">
+          Questa webapp <strong>non ricomprime</strong> il video: prende il file così com'è
+          e lo tratta come puro flusso di byte. La quantità di dati che può entrare in una
+          singola traccia FSK è limitata (nell'ordine delle centinaia di KB con i profili
+          sicuri). Se il file è troppo grande, puoi ridurlo con un comando esterno come
+          <code>ffmpeg</code> prima di codificarlo su nastro.
+        </p>
+        <div class="status" id="capacityHelp">
+          Seleziona un file e imposta bitrate/sample-rate per vedere la capacità stimata
+          e, se necessario, un esempio di comando ffmpeg.
+        </div>
+        <div class="note">
+          Esempio di comando ffmpeg suggerito (da adattare al tuo ambiente):
+          <pre id="ffmpegHint" style="margin-top:6px;white-space:pre-wrap;font-size:0.72rem;"></pre>
+        </div>
+      </div>
+
+      <!-- DECODER -->
+      <div class="card" style="margin-top:16px;">
+        <label>Decoder sperimentale (nastro → file)</label>
+        <p style="font-size:0.86rem;margin-top:4px;line-height:1.5;">
+          Carica un <strong>WAV</strong> registrato dal nastro (mono o stereo, PCM 16-bit).
+          Il decoder usa gli stessi parametri logici (bitrate, struttura con pilot+sync)
+          dell’encoder per tentare di ricostruire il file originale e verificarne il CRC32.
+        </p>
+
+        <label>File WAV da decodificare</label>
+        <label class="file-input" id="wavFileLabel">
+          <input type="file" id="wavFileInput" accept="audio/wav,audio/x-wav,audio/*" />
+          <span>🔁 Scegli WAV…</span>
+          <span class="file-name" id="wavFileName">nessun file selezionato</span>
+        </label>
+        <div class="file-meta" id="wavFileMeta">
+          Richiesto: WAV PCM 16-bit. Funziona meglio se il nastro non è troppo rumoroso.
+        </div>
+
+        <div class="fields">
+          <div class="field">
+            <label for="bitrateDec">Bitrate logico (bit/s) per decodifica</label>
+            <input type="number" id="bitrateDec" value="800" min="100" max="5000" step="100" />
+            <small>Deve essere lo stesso usato in codifica (default 800).</small>
+          </div>
+          <div class="field">
+            <label for="skipStartDec">Secondi da saltare prima dei dati</label>
+            <input type="number" id="skipStartDec" value="2.75" min="0" step="0.05" />
+            <small>Default 2.75 s (0.5 silenzio + 2 pilot + 0.25 gap).</small>
+          </div>
+        </div>
+
+        <button id="decodeBtn" disabled>
+          📂 Decodifica WAV → file
+        </button>
+
+        <div class="status" id="statusDec"></div>
+        <div class="download" id="downloadDec" style="display:none;">
+          <a id="downloadDecLink" href="#" download>⬇️ Scarica file recuperato</a>
+        </div>
+
+        <div class="note">
+          Nota: il decoder usa una demodulazione FSK semplificata (tipo Goertzel)
+          per distinguere 1200 Hz (bit 0) e 2200 Hz (bit 1). È pensato per esperimenti:
+          su nastri molto degradati o saturati potrebbero comparire errori non correggibili
+          dal solo CRC32.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- ENCODER ---
+
+    const fileInput = document.getElementById("fileInput");
+    const fileNameSpan = document.getElementById("fileName");
+    const fileMeta = document.getElementById("fileMeta");
+    const encodeBtn = document.getElementById("encodeBtn");
+    const statusEl = document.getElementById("status");
+    const downloadWrapper = document.getElementById("download");
+    const downloadLink = document.getElementById("downloadLink");
+    const bitrateInput = document.getElementById("bitrate");
+    const sampleRateInput = document.getElementById("sampleRate");
+    const tapeProfileSelect = document.getElementById("tapeProfile");
+    const videoProfileSelect = document.getElementById("videoProfile");
+    const previewEl = document.getElementById("preview");
+    const capacityHelpEl = document.getElementById("capacityHelp");
+    const ffmpegHintEl = document.getElementById("ffmpegHint");
+    const fskInfoEl = document.getElementById("fskInfo");
+
+    let selectedFile = null;
+    let lastObjectUrl = null;
+
+    const tapeProfileBitrates = {
+      // valori pensati per rimanere nel range del demodulatore:
+      // "safe" resta conservativo, "balanced" e "capacity" spingono di più il bitrate.
+      // "extreme" è pensato per test con sample rate alti (es. 48000 Hz) e nastri/registrazioni di buona qualità.
+      safe: 400,
+      balanced: 1200,
+      capacity: 2400,
+      extreme: 4800
+    };
+
+    const videoProfileBitrates = {
+      high: 200000,   // 200 kbit/s
+      medium: 80000,  // 80 kbit/s
+      low: 32000      // 32 kbit/s
+    };
+
+    const videoProfileLabels = {
+      high: "alta qualità (~200 kbit/s)",
+      medium: "media (~80 kbit/s)",
+      low: "bassa (~32 kbit/s)"
+    };
+
+    const MIN_BITRATE = 100;
+
+    function clampBitrateForSampleRate(rawBitrate, sampleRate) {
+      // Mantiene il bitrate in un range "ragionevole" in funzione del sampleRate,
+      // in modo che il demodulatore FSK abbia ancora abbastanza campioni per bit
+      // ma consentendo bitrates più elevati (maggiore capacità).
+      const min = MIN_BITRATE;
+      // Limite superiore teorico ~sampleRate/10: permette fino a ~4800 bit/s a 48 kHz
+      // mantenendo le frequenze FSK ben dentro la banda audio.
+      const max = Math.max(min, Math.floor(sampleRate / 10));
+      let b = rawBitrate || min;
+      if (b < min) b = min;
+      if (b > max) b = max;
+      return b;
+    }
+
+    // Calcola dinamicamente le frequenze FSK per i bit logici 0 e 1.
+    // Obiettivo: almeno ~3 cicli per bit sul tono basso e ~4 sul tono alto,
+    // mantenendo le frequenze in una zona "sicura" dello spettro audio.
+    function getFskFrequencies(bitrate, sampleRate) {
+      const nyquist = sampleRate / 2;
+      const targetCycles0 = 3;
+      const targetCycles1 = 4;
+      let f0 = targetCycles0 * bitrate;
+      let f1 = targetCycles1 * bitrate;
+
+      // Mantieni le frequenze ben sotto il limite di Nyquist (80% del Nyquist).
+      const maxFreq = nyquist * 0.8;
+      if (f1 > maxFreq) {
+        const scale = maxFreq / f1;
+        f0 *= scale;
+        f1 *= scale;
+      }
+
+      // Evita frequenze troppo basse (rumble, hum): porta il tono più basso
+      // almeno sopra ~400 Hz quando possibile.
+      const minFreq = 400;
+      if (f0 < minFreq) {
+        const scale = minFreq / f0;
+        f0 *= scale;
+        f1 *= scale;
+      }
+
+      return { f0, f1 };
+    }
+
+    function humanSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      const units = ["KB", "MB", "GB"];
+      let i = -1;
+      do {
+        bytes = bytes / 1024;
+        i++;
+      } while (bytes >= 1024 && i < units.length - 1);
+      return bytes.toFixed(2) + " " + units[i];
+    }
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      selectedFile = file || null;
+      downloadWrapper.style.display = "none";
+
+      if (!file) {
+        fileNameSpan.textContent = "nessun file selezionato";
+        fileMeta.textContent = "Nessun limite tecnico interno: file più grandi generano WAV più lunghi. Considera la durata reale della cassetta.";
+        encodeBtn.disabled = true;
+        updatePreview();
+        return;
+      }
+
+      fileNameSpan.textContent = file.name;
+      fileMeta.textContent = `Dimensione: ${humanSize(file.size)} (più è grande, più lunga sarà la traccia audio generata).`;
+      encodeBtn.disabled = false;
+      updatePreview();
+    });
+
+    if (tapeProfileSelect) {
+      tapeProfileSelect.addEventListener("change", () => {
+        const v = tapeProfileSelect.value;
+        if (v !== "custom" && tapeProfileBitrates[v]) {
+          bitrateInput.value = tapeProfileBitrates[v];
+        }
+        updatePreview();
+      });
+    }
+
+    if (bitrateInput) {
+      bitrateInput.addEventListener("input", () => {
+        if (tapeProfileSelect) {
+          tapeProfileSelect.value = "custom";
+        }
+        updatePreview();
+      });
+    }
+
+    if (sampleRateInput) {
+      sampleRateInput.addEventListener("change", () => {
+        updatePreview();
+      });
+    }
+
+    if (videoProfileSelect) {
+      videoProfileSelect.addEventListener("change", () => {
+        updatePreview();
+      });
+    }
+
+    function setStatus(message, type = "") {
+      if (!message) {
+        statusEl.textContent = "";
+        return;
+      }
+      if (type === "error") {
+        statusEl.innerHTML = `<span class="error">${message}</span>`;
+      } else if (type === "ok") {
+        statusEl.innerHTML = `<span class="ok">${message}</span>`;
+      } else {
+        statusEl.innerHTML = message;
+      }
+    }
+
+    function bytesToBits(uint8arr) {
+      const bits = new Array(uint8arr.length * 8);
+      let idx = 0;
+      for (let i = 0; i < uint8arr.length; i++) {
+        let b = uint8arr[i];
+        for (let bit = 7; bit >= 0; bit--) {
+          bits[idx++] = (b >> bit) & 1;
+        }
+      }
+      return bits;
+    }
+
+    function writeString(view, offset, string) {
+      for (let i = 0; i < string.length; i++) {
+        view.setUint8(offset + i, string.charCodeAt(i));
+      }
+    }
+
+    function floatTo16BitPCM(view, offset, input) {
+      for (let i = 0; i < input.length; i++, offset += 2) {
+        let s = input[i];
+        if (s > 1) s = 1;
+        else if (s < -1) s = -1;
+        s = s < 0 ? s * 0x8000 : s * 0x7fff;
+        view.setInt16(offset, s, true);
+      }
+    }
+
+    function encodeWav(samples, sampleRate) {
+      const numChannels = 1;
+      const bytesPerSample = 2;
+      const blockAlign = numChannels * bytesPerSample;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = samples.length * bytesPerSample;
+
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      // RIFF header
+      writeString(view, 0, "RIFF");
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(view, 8, "WAVE");
+
+      // fmt chunk
+      writeString(view, 12, "fmt ");
+      view.setUint32(16, 16, true); // Subchunk1Size
+      view.setUint16(20, 1, true);  // PCM
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true); // bits per sample
+
+      // data chunk
+      writeString(view, 36, "data");
+      view.setUint32(40, dataSize, true);
+
+      floatTo16BitPCM(view, 44, samples);
+      return buffer;
+    }
+
+    async function readFileAsArrayBuffer(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    // CRC32 tabella pre-calcolata
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      const poly = 0xEDB88320;
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let j = 0; j < 8; j++) {
+          if (c & 1) {
+            c = poly ^ (c >>> 1);
+          } else {
+            c = c >>> 1;
+          }
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32Uint8Array(uint8arr) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < uint8arr.length; i++) {
+        const byte = uint8arr[i];
+        crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ byte) & 0xFF];
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function updatePreview() {
+      if (!previewEl) return;
+
+      if (!selectedFile) {
+        previewEl.textContent = "Seleziona un file per stimare la durata dell'audio e, opzionalmente, i minuti di video archiviabili.";
+        if (capacityHelpEl) {
+          capacityHelpEl.textContent = "Seleziona un file per stimare capacità massima e suggerimenti di compressione.";
+        }
+        if (ffmpegHintEl) {
+          ffmpegHintEl.textContent = "";
+        }
+        return;
+      }
+
+      const sampleRate = Number(sampleRateInput.value) || 44100;
+      let rawBitrate = Number(bitrateInput.value) || 800;
+      const bitrate = clampBitrateForSampleRate(rawBitrate, sampleRate);
+      if (bitrate !== rawBitrate) {
+        // aggiorna il campo per riflettere il valore effettivamente usato
+        bitrateInput.value = Math.round(bitrate);
+      }
+      if (fskInfoEl) {
+        try {
+          const { f0, f1 } = getFskFrequencies(bitrate, sampleRate);
+          const samplesPerBit = Math.max(1, Math.floor(sampleRate / bitrate));
+          fskInfoEl.textContent =
+            "FSK: f0≈" + Math.round(f0) + " Hz, f1≈" + Math.round(f1) +
+            " Hz · campioni/bit≈" + samplesPerBit;
+        } catch (e) {
+          fskInfoEl.textContent = "";
+        }
+      }
+
+      if (!bitrate || bitrate <= 0 || !sampleRate) {
+        previewEl.textContent = "Imposta un bitrate e un sample rate validi per avere una stima.";
+        return;
+      }
+
+      try {
+        const enc = new TextEncoder();
+        const nameLen = enc.encode(selectedFile.name).length;
+        const headerLen = 6 + 4 + 2 + nameLen;
+        const payloadBytes = headerLen + selectedFile.size;
+        const payloadWithCrcBytes = payloadBytes + 4;
+        const syncBytes = 32;
+
+        const totalBits = 8 * (syncBytes + payloadWithCrcBytes);
+        const samplesPerBit = Math.max(1, Math.floor(sampleRate / bitrate));
+
+        const silenceBeforeSeconds = 0.5;
+        const pilotSeconds = 2.0;
+        const gapSeconds = 0.25;
+        const endSilenceSeconds = 0.5;
+
+        const fixedSeconds = silenceBeforeSeconds + pilotSeconds + gapSeconds + endSilenceSeconds;
+        const dataSeconds = (totalBits * samplesPerBit) / sampleRate;
+        const seconds = fixedSeconds + dataSeconds;
+
+        // Stima campioni totali (come nell'encoder) per verificare se siamo oltre il limite
+        const totalSamplesApprox = Math.floor(seconds * sampleRate);
+        const MAX_SAMPLES_PREVIEW = 50_000_000; // ~18–19 min a 44.1 kHz
+
+        if (totalSamplesApprox > MAX_SAMPLES_PREVIEW) {
+          // calcola una capacità massima stimata per il file, con questi parametri,
+          // rispettando il limite di campioni
+          const maxDataSamples = Math.max(
+            0,
+            MAX_SAMPLES_PREVIEW - Math.floor(fixedSeconds * sampleRate)
+          );
+          const maxDataBits = Math.max(0, Math.floor(maxDataSamples / samplesPerBit));
+          const maxPayloadBytes = Math.max(0, Math.floor(maxDataBits / 8) - syncBytes);
+          const maxFileBytes = Math.max(0, maxPayloadBytes - headerLen - 4); // togli header+CRC
+
+          const capStr = maxFileBytes > 0 ? humanSize(maxFileBytes) : "0 B";
+          const curStr = humanSize(selectedFile.size);
+
+          previewEl.textContent =
+            "ATTENZIONE: con questo bitrate e sample rate il file selezionato è troppo grande " +
+            "per essere codificato in un'unica traccia WAV gestibile dal browser.\n" +
+            "Dimensione file: " + curStr + " · capacità massima stimata: ~" + capStr + ".\n" +
+            "Riduci la dimensione del file (es. ricomprimendo il video), aumenta il bitrate logico " +
+            "oppure usa più cassette/chunk separati.";
+
+          if (capacityHelpEl) {
+            capacityHelpEl.textContent =
+              "File selezionato: " + curStr +
+              ". Con questi parametri la capacità massima teorica per una singola traccia è ~" +
+              capStr + ". Prova a portare il file sotto questa soglia (o usa più cassette).";
+          }
+
+          if (ffmpegHintEl) {
+            const inName = selectedFile.name || "video.mp4";
+            const base = inName.replace(/\.[^.]+$/, "") || "video";
+            const outName = base + "_tiny.mp4";
+            ffmpegHintEl.textContent =
+              'ffmpeg -i "' + inName + '" -vf "scale=160:-2,fps=5" ' +
+              '-c:v libx264 -preset veryslow -profile:v baseline -level 1.2 -b:v 80k ' +
+              '-c:a aac -b:a 16k -ac 1 -ar 22050 -movflags +faststart "' + outName + '"';
+          }
+
+          return;
+        }
+
+        // Anche se il file rientra nella capacità massima, calcoliamo comunque
+        // una stima teorica per informare l'utente.
+        {
+          const maxDataSamples = Math.max(
+            0,
+            MAX_SAMPLES_PREVIEW - Math.floor(fixedSeconds * sampleRate)
+          );
+          const maxDataBits = Math.max(0, Math.floor(maxDataSamples / samplesPerBit));
+          const maxPayloadBytes = Math.max(0, Math.floor(maxDataBits / 8) - syncBytes);
+          const maxFileBytes = Math.max(0, maxPayloadBytes - headerLen - 4);
+          if (capacityHelpEl) {
+            const capStr = maxFileBytes > 0 ? humanSize(maxFileBytes) : "0 B";
+            const curStr = humanSize(selectedFile.size);
+            const usage = maxFileBytes > 0 ? Math.min(100, (selectedFile.size / maxFileBytes) * 100) : 0;
+            capacityHelpEl.textContent =
+              "File selezionato: " + curStr +
+              ". Con questi parametri la capacità massima teorica è ~" + capStr +
+              " (utilizzo attuale ≈ " + usage.toFixed(1) + "%).";
+          }
+          if (ffmpegHintEl) {
+            const inName = selectedFile.name || "video.mp4";
+            const base = inName.replace(/\.[^.]+$/, "") || "video";
+            const outName = base + "_tiny.mp4";
+            ffmpegHintEl.textContent =
+              'ffmpeg -i "' + inName + '" -vf "scale=160:-2,fps=5" ' +
+              '-c:v libx264 -preset veryslow -profile:v baseline -level 1.2 -b:v 80k ' +
+              '-c:a aac -b:a 16k -ac 1 -ar 22050 -movflags +faststart "' + outName + '"';
+          }
+        }
+
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.round(seconds - mins * 60);
+
+        const payloadKB = payloadWithCrcBytes / 1024;
+        let text =
+          `Anteprima: con questi parametri la traccia audio risultante durerà circa ` +
+          `${mins} min ${secs.toString().padStart(2, "0")} s.
+` +
+          `Dati utili (header+file+CRC): ~${payloadKB.toFixed(1)} KB, ` +
+          `bit effettivi per il payload: ${(payloadWithCrcBytes * 8).toLocaleString()} bit.`;
+
+        const videoProfile = videoProfileSelect ? videoProfileSelect.value : "none";
+        if (videoProfile && videoProfile !== "none") {
+          const vb = videoProfileBitrates[videoProfile];
+          if (vb) {
+            const videoSeconds = (payloadWithCrcBytes * 8) / vb;
+            const vMins = Math.floor(videoSeconds / 60);
+            const vSecs = Math.round(videoSeconds - vMins * 60);
+            const label = videoProfileLabels[videoProfile] || videoProfile;
+            text +=
+              `
+Stima capacità video con profilo ${label}: ` +
+              `~${vMins} min ${vSecs.toString().padStart(2, "0")} s di video.`;
+          }
+        }
+
+        previewEl.textContent = text;
+      } catch (e) {
+        previewEl.textContent = "Non riesco a stimare la durata con questi parametri.";
+      }
+    }
+
+    encodeBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+
+      encodeBtn.disabled = true;
+      setStatus("1/4 – Lettura file in memoria…");
+
+      try {
+        const arrayBuffer = await readFileAsArrayBuffer(selectedFile);
+        const fileBytes = new Uint8Array(arrayBuffer);
+
+        setStatus("2/4 – Preparazione payload (header ANAC + dati + CRC32)…");
+
+        // Header: "ANACV1" + fileSize (uint32) + nameLen (uint16) + nome file UTF-8
+        const encoder = new TextEncoder();
+        const nameBytes = encoder.encode(selectedFile.name);
+        const headerLen = 6 + 4 + 2 + nameBytes.length;
+        const header = new Uint8Array(headerLen);
+        const dv = new DataView(header.buffer);
+
+        // Magic "ANACV1"
+        header[0] = "A".charCodeAt(0);
+        header[1] = "N".charCodeAt(0);
+        header[2] = "A".charCodeAt(0);
+        header[3] = "C".charCodeAt(0);
+        header[4] = "V".charCodeAt(0);
+        header[5] = "1".charCodeAt(0);
+
+        dv.setUint32(6, fileBytes.length, true);          // dimensione file originale
+        dv.setUint16(10, nameBytes.length, true);         // lunghezza nome
+        header.set(nameBytes, 12);                        // nome file
+
+        // payload base (header + dati)
+        const payload = new Uint8Array(header.length + fileBytes.length);
+        payload.set(header, 0);
+        payload.set(fileBytes, header.length);
+
+        // CRC32 del payload (header + dati) aggiunto in coda
+        const crc = crc32Uint8Array(payload);
+        const payloadWithCrc = new Uint8Array(payload.length + 4);
+        payloadWithCrc.set(payload, 0);
+        const dvCrc = new DataView(payloadWithCrc.buffer);
+        dvCrc.setUint32(payload.length, crc, true); // CRC32 little-endian
+
+        setStatus("3/4 – Conversione byte → bit e preparazione sync pattern… (potrebbe richiedere qualche secondo)");
+
+        // Pattern di sincronizzazione: 16 byte 0x55, 16 byte 0xAA
+        const syncBytes = new Uint8Array(32);
+        for (let i = 0; i < 16; i++) syncBytes[i] = 0x55;
+        for (let i = 16; i < 32; i++) syncBytes[i] = 0xAA;
+        const syncBits = bytesToBits(syncBytes);
+
+        const payloadBits = bytesToBits(payloadWithCrc);
+        const bits = syncBits.concat(payloadBits);
+
+        const sampleRate = Number(sampleRateInput.value) || 44100;
+        let rawBitrate = Number(bitrateInput.value) || 800;
+        const bitrate = clampBitrateForSampleRate(rawBitrate, sampleRate);
+        if (bitrate !== rawBitrate) {
+          bitrateInput.value = Math.round(bitrate);
+        }
+        // mantieni il bitrate del decoder allineato a quello usato in codifica
+        if (typeof bitrateDecInput !== 'undefined' && bitrateDecInput) {
+          bitrateDecInput.value = Math.round(bitrate);
+        }
+        const samplesPerBit = Math.max(1, Math.floor(sampleRate / bitrate));
+        const effectiveBitrate = sampleRate / samplesPerBit;
+
+        // Durate di silenzio e pilot tone
+        const silenceBeforeSeconds = 0.5;
+        const pilotSeconds = 2.0;
+        const gapSeconds = 0.25;
+        const endSilenceSeconds = 0.5;
+
+        const silenceBeforeSamples = Math.floor(sampleRate * silenceBeforeSeconds);
+        const pilotSamples = Math.floor(sampleRate * pilotSeconds);
+        const gapSamples = Math.floor(sampleRate * gapSeconds);
+        const endSilenceSamples = Math.floor(sampleRate * endSilenceSeconds);
+
+        const dataSamples = bits.length * samplesPerBit;
+        const totalSamples = silenceBeforeSamples + pilotSamples + gapSamples + dataSamples + endSilenceSamples;
+        const seconds = totalSamples / sampleRate;
+
+        setStatus(
+          `3/4 – Bits totali (sync + payload+CRC): ${bits.length.toLocaleString()} · ` +
+          `Campioni totali: ${totalSamples.toLocaleString()} ` +
+          `(~${seconds.toFixed(1)} s di audio, bitrate effettivo ≈ ${Math.round(effectiveBitrate)} bit/s)
+` +
+          `4/4 – Generazione segnale (silenzio + pilot 1500 Hz + sync + FSK 0→1200 Hz / 1→2200 Hz)…`
+        );
+
+        // Limite di sicurezza per evitare errori di memoria nel browser:
+        // ~50 milioni di campioni ≈ 18–19 minuti a 44.1 kHz.
+        const MAX_SAMPLES = 50_000_000;
+        if (totalSamples > MAX_SAMPLES) {
+          setStatus(
+            "Errore: con questi parametri la traccia audio risulterebbe troppo lunga " +
+            "(circa " + seconds.toFixed(1) + " s) per essere generata in un'unica soluzione nel browser.\n" +
+            "Riduci la dimensione del file da codificare, aumenta il bitrate logico, " +
+            "oppure usa un sample rate più basso.",
+            "error"
+          );
+          downloadWrapper.style.display = "none";
+          return;
+        }
+
+        const { f0, f1 } = getFskFrequencies(bitrate, sampleRate);
+        const pilotFreq = 1500;
+        const amplitude = 0.8;
+        const samples = new Float32Array(totalSamples);
+
+        let sampleIndex = 0;
+
+        // Silenzio iniziale
+        for (let i = 0; i < silenceBeforeSamples; i++) {
+          samples[sampleIndex++] = 0;
+        }
+
+        // Pilot tone
+        for (let i = 0; i < pilotSamples; i++) {
+          const t = sampleIndex / sampleRate;
+          samples[sampleIndex++] = Math.sin(2 * Math.PI * pilotFreq * t) * amplitude;
+        }
+
+        // Gap di silenzio tra pilot e dati
+        for (let i = 0; i < gapSamples; i++) {
+          samples[sampleIndex++] = 0;
+        }
+
+        // Dati FSK (sync pattern + payload+CRC)
+        for (let i = 0; i < bits.length; i++) {
+          const bit = bits[i];
+          const freq = bit ? f1 : f0;
+          for (let j = 0; j < samplesPerBit; j++) {
+            const t = sampleIndex / sampleRate;
+            samples[sampleIndex++] = Math.sin(2 * Math.PI * freq * t) * amplitude;
+          }
+        }
+
+        // Silenzio finale
+        for (let i = 0; i < endSilenceSamples; i++) {
+          samples[sampleIndex++] = 0;
+        }
+
+        const wavBuffer = encodeWav(samples, sampleRate);
+        const blob = new Blob([wavBuffer], { type: "audio/wav" });
+
+        if (lastObjectUrl) {
+          URL.revokeObjectURL(lastObjectUrl);
+        }
+        const url = URL.createObjectURL(blob);
+        lastObjectUrl = url;
+
+        const baseName = selectedFile.name.replace(/\.[^.]+$/, "");
+        downloadLink.href = url;
+        downloadLink.download = `${baseName || "payload"}_FSK_ANACv1.wav`;
+        downloadWrapper.style.display = "block";
+
+        setStatus(
+          `Fatto ✅
+` +
+          `Durata audio: ${seconds.toFixed(1)} s · Sample rate: ${sampleRate} Hz · ` +
+          `Bitrate effettivo: ~${Math.round(effectiveBitrate)} bit/s
+` +
+          `Struttura: silenzio(0.5s) → pilot(2s @1500Hz) → silenzio(0.25s) → sync(0x55/0xAA) → dati(FSK) → silenzio(0.5s)`,
+          "ok"
+        );
+      } catch (err) {
+        console.error(err);
+        setStatus("Errore durante la codifica: " + err.message, "error");
+        downloadWrapper.style.display = "none";
+      } finally {
+        encodeBtn.disabled = !selectedFile;
+      }
+    });
+
+    // --- DECODER ---
+
+    const wavFileInput = document.getElementById("wavFileInput");
+    const wavFileNameSpan = document.getElementById("wavFileName");
+    const wavFileMeta = document.getElementById("wavFileMeta");
+    const bitrateDecInput = document.getElementById("bitrateDec");
+    const skipStartInput = document.getElementById("skipStartDec");
+    const decodeBtn = document.getElementById("decodeBtn");
+    const statusDecEl = document.getElementById("statusDec");
+    const downloadDecWrapper = document.getElementById("downloadDec");
+    const downloadDecLink = document.getElementById("downloadDecLink");
+
+    let selectedWav = null;
+    let lastDecObjectUrl = null;
+
+    function setStatusDec(message, type = "") {
+      if (!message) {
+        statusDecEl.textContent = "";
+        return;
+      }
+      if (type === "error") {
+        statusDecEl.innerHTML = `<span class="error">${message}</span>`;
+      } else if (type === "ok") {
+        statusDecEl.innerHTML = `<span class="ok">${message}</span>`;
+      } else {
+        statusDecEl.innerHTML = message;
+      }
+    }
+
+    if (wavFileInput) {
+      wavFileInput.addEventListener("change", () => {
+        const file = wavFileInput.files[0];
+        selectedWav = file || null;
+        downloadDecWrapper.style.display = "none";
+
+        if (!file) {
+          wavFileNameSpan.textContent = "nessun file selezionato";
+          wavFileMeta.textContent = "Richiesto: WAV PCM 16-bit. Funziona meglio se il nastro non è troppo rumoroso.";
+          decodeBtn.disabled = true;
+          return;
+        }
+
+        wavFileNameSpan.textContent = file.name;
+        wavFileMeta.textContent = `Dimensione: ${humanSize(file.size)} (più è lungo, più lenta la decodifica).`;
+        decodeBtn.disabled = false;
+      });
+    }
+
+    function bitsToBytes(bits) {
+      const byteLen = Math.floor(bits.length / 8);
+      const out = new Uint8Array(byteLen);
+      let bi = 0;
+      for (let i = 0; i < byteLen; i++) {
+        let v = 0;
+        for (let b = 0; b < 8; b++) {
+          v = (v << 1) | (bits[bi++] ? 1 : 0);
+        }
+        out[i] = v;
+      }
+      return out;
+    }
+
+    function findSyncIndex(bytes) {
+      // Cerca 16 byte 0x55 seguiti da 16 byte 0xAA
+      const totalLen = bytes.length;
+      outer: for (let i = 0; i <= totalLen - 32; i++) {
+        for (let j = 0; j < 32; j++) {
+          const expected = j < 16 ? 0x55 : 0xAA;
+          if (bytes[i + j] !== expected) {
+            continue outer;
+          }
+        }
+        return i + 32; // indice di inizio payload dopo sync
+      }
+      return -1;
+    }
+
+    function parseWavPcm16(buffer) {
+      const view = new DataView(buffer);
+      if (String.fromCharCode(
+        view.getUint8(0),
+        view.getUint8(1),
+        view.getUint8(2),
+        view.getUint8(3)
+      ) !== "RIFF") {
+        throw new Error("Non è un file RIFF/WAV valido.");
+      }
+      if (String.fromCharCode(
+        view.getUint8(8),
+        view.getUint8(9),
+        view.getUint8(10),
+        view.getUint8(11)
+      ) !== "WAVE") {
+        throw new Error("File WAV non valido (manca intestazione WAVE).");
+      }
+
+      let offset = 12;
+      let audioFormat = null;
+      let numChannels = null;
+      let sampleRate = null;
+      let bitsPerSample = null;
+      let dataOffset = null;
+      let dataSize = null;
+
+      while (offset + 8 <= buffer.byteLength) {
+        const id = String.fromCharCode(
+          view.getUint8(offset),
+          view.getUint8(offset + 1),
+          view.getUint8(offset + 2),
+          view.getUint8(offset + 3)
+        );
+        const size = view.getUint32(offset + 4, true);
+        const next = offset + 8 + size;
+
+        if (id === "fmt ") {
+          audioFormat = view.getUint16(offset + 8, true);
+          numChannels = view.getUint16(offset + 10, true);
+          sampleRate = view.getUint32(offset + 12, true);
+          bitsPerSample = view.getUint16(offset + 22, true);
+        } else if (id === "data") {
+          dataOffset = offset + 8;
+          dataSize = size;
+        }
+
+        offset = next;
+      }
+
+      if (audioFormat !== 1) {
+        throw new Error("Supportato solo WAV PCM (audioFormat=1).");
+      }
+      if (!numChannels || !sampleRate || !bitsPerSample || dataOffset === null || dataSize === null) {
+        throw new Error("Header WAV incompleto.");
+      }
+      if (bitsPerSample !== 16) {
+        throw new Error("Supportato solo PCM 16-bit.");
+      }
+
+      const bytesPerSample = bitsPerSample / 8;
+      const frameSize = bytesPerSample * numChannels;
+      const frameCount = Math.floor(dataSize / frameSize);
+      const samples = new Float32Array(frameCount);
+
+      let idx = dataOffset;
+      for (let i = 0; i < frameCount; i++) {
+        let sum = 0;
+        for (let ch = 0; ch < numChannels; ch++) {
+          const sample = view.getInt16(idx, true);
+          sum += sample;
+          idx += 2;
+        }
+        const avg = sum / numChannels;
+        samples[i] = avg / 0x8000;
+      }
+
+      return {
+        samples,
+        sampleRate,
+        numChannels,
+        bitsPerSample,
+        frameCount
+      };
+    }
+
+    function demodulateFskBits(samples, sampleRate, startIndex, endIndex, bitrate) {
+      const { f0, f1 } = getFskFrequencies(bitrate, sampleRate);
+      const samplesPerBit = Math.max(1, Math.floor(sampleRate / bitrate));
+      const bits = [];
+
+      const w0 = 2 * Math.PI * f0 / sampleRate;
+      const w1 = 2 * Math.PI * f1 / sampleRate;
+
+      let idx = startIndex;
+      const limit = Math.min(endIndex, samples.length);
+
+      while (idx + samplesPerBit <= limit) {
+        let sumSin0 = 0, sumCos0 = 0;
+        let sumSin1 = 0, sumCos1 = 0;
+
+        for (let i = 0; i < samplesPerBit && idx + i < limit; i++) {
+          const n = idx + i;
+          const s = samples[n];
+
+          const ang0 = w0 * n;
+          const ang1 = w1 * n;
+
+          sumSin0 += s * Math.sin(ang0);
+          sumCos0 += s * Math.cos(ang0);
+
+          sumSin1 += s * Math.sin(ang1);
+          sumCos1 += s * Math.cos(ang1);
+        }
+
+        const p0 = sumSin0 * sumSin0 + sumCos0 * sumCos0;
+        const p1 = sumSin1 * sumSin1 + sumCos1 * sumCos1;
+
+        bits.push(p1 > p0 ? 1 : 0);
+        idx += samplesPerBit;
+      }
+
+      return bits;
+    }
+
+    async function decodeWav() {
+      if (!selectedWav) return;
+
+      decodeBtn.disabled = true;
+      setStatusDec("1/4 – Lettura WAV in memoria…");
+
+      try {
+        const arrayBuffer = await readFileAsArrayBuffer(selectedWav);
+
+        setStatusDec("2/4 – Parsing header WAV (PCM 16-bit)…");
+        const info = parseWavPcm16(arrayBuffer);
+
+        setStatusDec(
+          `2/4 – WAV caricato: sampleRate=${info.sampleRate} Hz, canali=${info.numChannels}, ` +
+          `campioni=${info.frameCount.toLocaleString()}.
+` +
+          `3/4 – Demodulazione FSK (questa fase può essere lenta su tracce lunghe)…`
+        );
+
+        let rawBitrateDec = Number(bitrateDecInput.value) || 800;
+        const bitrateDec = clampBitrateForSampleRate(rawBitrateDec, info.sampleRate);
+        if (bitrateDec !== rawBitrateDec) {
+          bitrateDecInput.value = Math.round(bitrateDec);
+        }
+        const skipStartSeconds = Number(skipStartInput.value) || 2.75;
+        const endSilenceSeconds = 0.5;
+
+        const startIndex = Math.min(
+          info.samples.length,
+          Math.max(0, Math.floor(skipStartSeconds * info.sampleRate))
+        );
+        const endIndex = Math.max(
+          startIndex,
+          info.samples.length - Math.floor(endSilenceSeconds * info.sampleRate)
+        );
+
+        const bits = demodulateFskBits(
+          info.samples,
+          info.sampleRate,
+          startIndex,
+          endIndex,
+          bitrateDec
+        );
+
+        setStatusDec(
+          `3/4 – Demodulazione completata.
+` +
+          `Bit estratti (incluso sync): ${bits.length.toLocaleString()}.
+` +
+          `4/4 – Ricostruzione byte, ricerca sync pattern e payload ANACV1…`
+        );
+
+        const bytes = bitsToBytes(bits);
+
+        const syncStart = findSyncIndex(bytes);
+        if (syncStart < 0) {
+          throw new Error("Sync pattern 0x55..0xAA non trovato nei dati estratti.");
+        }
+
+        const payloadOffset = syncStart;
+        if (payloadOffset + 12 > bytes.length) {
+          throw new Error("Dati insufficienti dopo il sync per contenere l'header ANACV1.");
+        }
+
+        const magic = String.fromCharCode(
+          bytes[payloadOffset + 0],
+          bytes[payloadOffset + 1],
+          bytes[payloadOffset + 2],
+          bytes[payloadOffset + 3],
+          bytes[payloadOffset + 4],
+          bytes[payloadOffset + 5]
+        );
+        if (magic !== "ANACV1") {
+          throw new Error(`Header non riconosciuto (trovato "${magic}", atteso "ANACV1").`);
+        }
+
+        const dv = new DataView(bytes.buffer, bytes.byteOffset);
+        const fileSize = dv.getUint32(payloadOffset + 6, true);
+        const nameLen = dv.getUint16(payloadOffset + 10, true);
+
+        const headerLen = 6 + 4 + 2 + nameLen;
+        const payloadBaseLen = headerLen + fileSize; // senza CRC
+        const totalNeeded = payloadOffset + payloadBaseLen + 4;
+
+        if (totalNeeded > bytes.length) {
+          throw new Error("Dati payload+CRC incompleti: il WAV non contiene tutti i byte necessari.");
+        }
+
+        const nameBytes = bytes.subarray(payloadOffset + 12, payloadOffset + 12 + nameLen);
+        const decoder = new TextDecoder();
+        const originalName = decoder.decode(nameBytes) || "file_ricostruito.bin";
+
+        const payloadNoCrc = bytes.subarray(payloadOffset, payloadOffset + payloadBaseLen);
+        const crcStored = dv.getUint32(payloadOffset + payloadBaseLen, true);
+        const crcComputed = crc32Uint8Array(payloadNoCrc);
+
+        const fileDataStart = payloadOffset + headerLen;
+        const fileDataEnd = fileDataStart + fileSize;
+        const fileData = bytes.subarray(fileDataStart, fileDataEnd);
+
+        if (lastDecObjectUrl) {
+          URL.revokeObjectURL(lastDecObjectUrl);
+        }
+        const blob = new Blob([fileData], { type: "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+        lastDecObjectUrl = url;
+
+        downloadDecLink.href = url;
+        downloadDecLink.download = originalName;
+        downloadDecWrapper.style.display = "block";
+
+        const crcOk = crcStored === crcComputed;
+
+        setStatusDec(
+          `Fatto ✅
+` +
+          `File ricostruito: "${originalName}" (${humanSize(fileSize)}).
+` +
+          `CRC32 memorizzato: 0x${crcStored.toString(16).padStart(8, "0")} · ` +
+          `CRC32 ricalcolato: 0x${crcComputed.toString(16).padStart(8, "0")} ` +
+          (crcOk ? "✅ (coerente)" : "⚠️ NON coincide: possibile corruzione dati."), 
+          crcOk ? "ok" : "error"
+        );
+      } catch (err) {
+        console.error(err);
+        setStatusDec("Errore in decodifica: " + err.message, "error");
+        downloadDecWrapper.style.display = "none";
+      } finally {
+        decodeBtn.disabled = !selectedWav;
+      }
+    }
+
+    if (decodeBtn) {
+      decodeBtn.addEventListener("click", () => {
+        decodeWav();
+      });
+    }
+  </script>
+</body>
+</html>
